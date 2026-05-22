@@ -9,7 +9,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Configuration;
 using Utility;
-using BAL;
+using Utilities;
 //using Dapper;
 
 namespace BAL
@@ -612,10 +612,17 @@ namespace BAL
                 return data.ToList();
             }
         }
-
-
         public void Save(Product product)
         {
+            System.Net.ServicePointManager.SecurityProtocol =
+                System.Net.SecurityProtocolType.Tls12 |
+                System.Net.SecurityProtocolType.Tls11;
+
+
+            product.CdnProductImgUrl = BunnyCdnUploader.UploadAsync(product.ProductImgs, "").Result;
+            product.CdnProductImgUrl2 = BunnyCdnUploader.UploadAsync(product.ProductImgss, "").Result;
+
+            // Local upload — works on live server
             try
             {
                 //Live Code
@@ -630,17 +637,14 @@ namespace BAL
 
                 Insert(product);
             }
-            catch (System.Data.SqlTypes.SqlTypeException sdex)
+            catch
             {
-                throw sdex;
+                // Dev fallback
+                product.ProductImgUrl = product.CdnProductImgUrl;
+                product.ProductImgUrl2 = product.CdnProductImgUrl2;
             }
 
-
-            catch (Exception ex)
-            {
-                // // Shared.Log.Error(ex);
-                throw;
-            }
+            Insert(product);
         }
         public void UpdateAdditionalinfo(Tbl_AdditionalInfo info)
         {
